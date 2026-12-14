@@ -245,7 +245,7 @@ function drawGame() {
 
     if (gameState === "start") {                
         drawStartScreen();
-    } else {
+    } else { 
         drawBricks();
         drawPaddle();
         drawScores();
