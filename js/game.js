@@ -19,6 +19,12 @@ const context = canvas.getContext("2d");
 let gameState = "start"; //prvo stanje igre, start playing gameOver
 let score = 0;   
 
+let bestScore = 0;
+const savedBest = localStorage.getItem("breakoutBestScore");
+if (savedBest !== null) {
+    bestScore = Number(savedBest); // pretvara spremljeni tekst u broj jer le u localstorage string
+}
+
 const paddle = {  //palica
     width: 150,   //min 25 puta 10
     height: 15,
@@ -122,6 +128,26 @@ function drawBricks() {
     }
 }
 
+
+function drawScores() {
+    context.fillStyle = "white";                                
+    context.textBaseline = "top";
+
+    context.textAlign = "left";                                 
+    context.fillText("Score: " + score, 20, 20);
+
+    context.textAlign = "right";
+    context.fillText("Max: " + bestScore, canvas.width - 100, 20); 
+}
+
+function drawEndMessage(text) {
+    context.font = "bold 40px Verdana";
+    context.fillStyle = "yellow";                                       
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(text, canvas.width / 2, canvas.height / 2);
+}
+
 //vraca jel se loptica sudarila s prav - cigla/palica
 function ballHits(rect) {
     return ball.x < rect.x + rect.width &&          //lijevi rub loptice je lijevo od desnog ruba
@@ -137,7 +163,12 @@ function checkBrickCollisions(prevX, prevY) {
         if (brick.visible && ballHits(brick)) {   
 
             brick.visible = false;                 
-            score++;                                  
+            score++;   
+            
+            if (score > bestScore) {          
+                bestScore = score;
+                localStorage.setItem("breakoutBestScore", bestScore);
+            }
 
             //pozicija prije sudara jel bila ispod ili iznad tj lijevo desno
             const wasUpDown = prevX < brick.x + brick.width && prevX + ball.size > brick.x;
@@ -202,24 +233,32 @@ function updateGame() {
             ball.dy = -ball.dy;     //sad gore ide
         }
 
+        if (score === BRICK_COUNT) { 
+            gameState = "win";       
+        }
     }
 }
 
-
+//trenutno stanje igre na canvas u svakom koraku
 function drawGame() {
-    context.clearRect(0, 0, canvas.width, canvas.height);  //ocisti canvas prije crtanja
+    context.clearRect(0, 0, canvas.width, canvas.height); //ocisti canvas prije crtanja
 
-    if(gameState === "start") {  //samo ako smo na pocetku
+    if (gameState === "start") {                
         drawStartScreen();
-    } else if (gameState === "playing") {  //crtanje igre
+    } else {
         drawBricks();
         drawPaddle();
-        drawBall();
+        drawScores();
+
+        if (gameState === "playing") { //dok igra traje
+            drawBall(); //crta lopticu
+        } else if (gameState === "gameOver") {
+            drawEndMessage("GAME OVER");
+        } else if (gameState === "win") {
+            drawEndMessage("YOU WIN!");
+        }
     }
 }
-
-
-
 
 function gameLoop(){
     updateGame();   //izracunaj nove polozaje i kolizije
